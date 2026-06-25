@@ -1,0 +1,1788 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Phrase Finder">
+  <title>Native Phrase Finder</title>
+  <style>
+    :root {
+      --bg: #f8f7f2;
+      --surface: #ffffff;
+      --surface-2: #f1efe7;
+      --ink: #1e2723;
+      --muted: #667066;
+      --line: #d8d4c7;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --amber: #b45309;
+      --rose: #be123c;
+      --blue: #2563eb;
+      --shadow: 0 18px 48px rgba(30, 39, 35, 0.11);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(180deg, rgba(15, 118, 110, 0.08), transparent 290px),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.52;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      padding: 18px clamp(16px, 3vw, 34px) 12px;
+      border-bottom: 1px solid rgba(216, 212, 199, 0.82);
+      background: rgba(248, 247, 242, 0.92);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 2.2vw, 34px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .layout {
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px clamp(12px, 2vw, 28px) 28px;
+      display: grid;
+      grid-template-columns: minmax(290px, 0.92fr) minmax(330px, 1.05fr) minmax(360px, 1.2fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    section.panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(241, 239, 231, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #2f3934;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid #c9c4b8;
+      background: #fffefa;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 10px 11px;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+      background: #ffffff;
+    }
+
+    textarea {
+      min-height: 128px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .compact-textarea {
+      min-height: 98px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .voice-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: -4px;
+    }
+
+    .voice-row .status {
+      min-height: auto;
+      flex: 1 1 180px;
+    }
+
+    .btn {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 7px;
+      background: #e8e4d8;
+      color: #232b27;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .btn.primary {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: var(--teal-dark);
+    }
+
+    .btn.warn {
+      background: #f7d9a8;
+      color: #5f3105;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .btn.small {
+      min-height: 31px;
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #ebe7db;
+      padding: 5px;
+      border-radius: 8px;
+    }
+
+    .segmented button {
+      min-height: 34px;
+      border-radius: 6px;
+      background: transparent;
+      color: #485047;
+      font-weight: 800;
+    }
+
+    .segmented button.active {
+      background: #ffffff;
+      color: var(--teal-dark);
+      box-shadow: 0 5px 16px rgba(30, 39, 35, 0.12);
+    }
+
+    .prompt-box {
+      display: grid;
+      gap: 8px;
+    }
+
+    .settings-details {
+      box-shadow: none;
+    }
+
+    .settings-details summary {
+      font-size: 13px;
+    }
+
+    .codebox {
+      min-height: 138px;
+      max-height: 270px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px dashed #c6bfae;
+      border-radius: 7px;
+      padding: 11px;
+      background: #fbf7eb;
+      color: #2d342f;
+      font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .status {
+      min-height: 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status.ok {
+      color: var(--teal-dark);
+      font-weight: 800;
+    }
+
+    .status.bad {
+      color: var(--rose);
+      font-weight: 800;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fffefa;
+    }
+
+    summary {
+      padding: 10px 11px;
+      cursor: pointer;
+      font-weight: 800;
+      color: #303934;
+    }
+
+    .details-body {
+      padding: 0 11px 11px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .option-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .empty {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed #c9c4b8;
+      border-radius: 7px;
+      background: #fffefa;
+      padding: 18px;
+    }
+
+    .phrase-card {
+      border: 1px solid #d5d0c2;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 12px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .phrase-card.active {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .phrase-main {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .english {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.34;
+      font-weight: 850;
+      color: #18211d;
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .inline-query {
+      border: 0;
+      border-radius: 6px;
+      padding: 1px 4px;
+      margin: 0 1px;
+      background: #dff3ea;
+      color: #0f5c55;
+      font: inherit;
+      font-weight: 900;
+      line-height: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      white-space: normal;
+    }
+
+    .inline-query:hover, .inline-query.active {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 23px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #e9f3ef;
+      color: #0f5c55;
+      font-weight: 800;
+    }
+
+    .badge.amber {
+      background: #faecd2;
+      color: #8a4c09;
+    }
+
+    .badge.blue {
+      background: #e9efff;
+      color: #244db5;
+    }
+
+    .micro {
+      margin: 0;
+      color: #4e574f;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .query-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid #c7dcd7;
+      background: #f1faf7;
+      color: #104f49;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: normal;
+      line-height: 1.35;
+      text-align: left;
+    }
+
+    .chip:hover, .chip.active {
+      background: var(--teal);
+      color: #ffffff;
+      border-color: var(--teal);
+    }
+
+    .avoid-list {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .avoid-list li {
+      border-left: 3px solid var(--rose);
+      padding: 7px 9px;
+      background: #fff1f4;
+      border-radius: 0 7px 7px 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .search-line {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .youglish-stage {
+      border-top: 1px solid var(--line);
+      background: #ffffff;
+      min-height: 492px;
+      padding: 10px;
+    }
+
+    #youglish-widget {
+      min-height: 470px;
+      width: 100%;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .history-list button {
+      max-width: 100%;
+    }
+
+    .split-note {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 7px;
+      background: #edf7f1;
+      color: #234236;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .main-action {
+      width: 100%;
+      min-height: 46px;
+      font-size: 16px;
+    }
+
+    .check-row {
+      display: flex;
+      grid-template-columns: none;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: #38423c;
+    }
+
+    .check-row input {
+      width: auto;
+      margin: 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(30px);
+      opacity: 0;
+      pointer-events: none;
+      background: #202923;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 10px 13px;
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, opacity 0.18s ease;
+      z-index: 20;
+      max-width: min(560px, calc(100vw - 24px));
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1180px) {
+      .layout {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .youglish-panel {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header {
+        position: static;
+      }
+
+      .topbar, .layout, .row, .search-line {
+        grid-template-columns: 1fr;
+      }
+
+      .header-actions {
+        justify-content: flex-start;
+      }
+
+      .segmented {
+        grid-template-columns: 1fr;
+      }
+
+      .phrase-main {
+        grid-template-columns: 1fr;
+      }
+
+      .layout {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .panel-body {
+        padding: 12px;
+        gap: 10px;
+      }
+
+      textarea {
+        min-height: 112px;
+      }
+
+      .codebox {
+        max-height: 160px;
+      }
+
+      .english {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="topbar">
+        <div>
+          <h1>Native Phrase Finder</h1>
+          <p class="subtitle">日本語の意図から、最適な自然英語とYouGlish検索文を並べる</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn ghost small" id="loadSample" type="button">サンプル</button>
+          <button class="btn ghost small" id="clearAll" type="button">クリア</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>日本語</h2>
+          <span class="badge amber">Gemini ready</span>
+        </div>
+        <div class="panel-body">
+          <label>
+            <span>言いたいこと</span>
+            <textarea id="jpInput" placeholder="例: 先方に進捗があったら教えてくださいって、自然に言いたい"></textarea>
+          </label>
+          <div class="voice-row">
+            <button class="btn ghost small" id="voiceInput" type="button">音声入力</button>
+            <div class="status" id="voiceStatus"></div>
+          </div>
+
+          <div class="row">
+            <label>
+              <span>場面</span>
+              <select id="scene">
+                <option value="work">仕事</option>
+                <option value="daily">日常</option>
+              </select>
+            </label>
+            <label>
+              <span>相手との距離</span>
+              <select id="relationship">
+                <option value="stranger">初対面</option>
+                <option value="boss">上司</option>
+                <option value="friend">友人</option>
+              </select>
+            </label>
+          </div>
+
+          <div>
+            <div class="label-row">
+              <label style="display:block;">トーン</label>
+            </div>
+            <div class="segmented" id="toneGroup" role="group" aria-label="tone">
+              <button type="button" data-tone="neutral" class="active">自然</button>
+              <button type="button" data-tone="casual">カジュアル</button>
+              <button type="button" data-tone="polite">丁寧</button>
+            </div>
+          </div>
+
+          <label>
+            <span>補足</span>
+            <textarea class="compact-textarea" id="contextInput" placeholder="例: Slackで短く。相手を急かしている感じは避けたい。"></textarea>
+          </label>
+
+          <div class="button-row">
+            <button class="btn primary main-action" id="buildPrompt" type="button">Geminiで変換</button>
+          </div>
+          <div class="status" id="geminiStatus"></div>
+
+          <details class="settings-details">
+            <summary>プロンプト表示</summary>
+            <div class="details-body">
+              <div class="button-row">
+                <button class="btn ghost small" id="copyPrompt" type="button">プロンプトコピー</button>
+              </div>
+              <div class="prompt-box">
+                <div class="label-row">
+                  <label style="display:block;">AIに渡すプロンプト</label>
+                </div>
+                <div class="codebox" id="promptOutput"></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="settings-details">
+            <summary>Gemini設定</summary>
+            <div class="details-body">
+              <div class="split-note">
+                <strong>Geminiで直接変換。</strong>
+                <span>APIキーと日本語文はGoogle Gemini APIへ送信されます。</span>
+              </div>
+              <label>
+                <span>Gemini API key</span>
+                <input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
+              </label>
+              <label>
+                <span>Model</span>
+                <input id="geminiModel" type="text" value="gemini-3.1-flash-lite" list="geminiModelOptions">
+                <datalist id="geminiModelOptions">
+                  <option value="gemini-3.1-flash-lite"></option>
+                  <option value="gemini-2.5-flash-lite"></option>
+                  <option value="gemini-2.5-flash"></option>
+                  <option value="gemini-3.5-flash"></option>
+                </datalist>
+              </label>
+              <label class="check-row">
+                <input id="autoFallbackGemini" type="checkbox" checked>
+                <span>混雑時は軽量モデルへ自動切替</span>
+              </label>
+              <label class="check-row">
+                <input id="saveGeminiKey" type="checkbox">
+                <span>このブラウザにAPIキーを保存</span>
+              </label>
+              <div class="button-row">
+                <button class="btn ghost" id="forgetGemini" type="button">忘れる</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>最適候補</h2>
+          <span class="badge blue" id="optionCount">best</span>
+        </div>
+        <div class="panel-body">
+          <details class="settings-details">
+            <summary>手動貼り付け</summary>
+            <div class="details-body">
+              <label>
+                <span>AIの返答</span>
+                <textarea id="aiResult" placeholder='JSON推奨。普通の文章でも英語行を拾います。'></textarea>
+              </label>
+              <div class="button-row">
+                <button class="btn primary" id="parseResult" type="button">候補にする</button>
+                <button class="btn" id="addEnglish" type="button">英語を直接追加</button>
+              </div>
+
+              <label>
+                <span>直接追加する英語</span>
+                <input id="manualEnglish" type="text" placeholder="例: Could you keep me posted?">
+              </label>
+
+              <div class="status" id="parseStatus"></div>
+            </div>
+          </details>
+          <div class="option-list" id="optionList">
+            <div class="empty">候補はまだありません</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel youglish-panel">
+        <div class="panel-head">
+          <h2>YouGlish</h2>
+          <span class="badge" id="resultBadge">loading</span>
+        </div>
+        <div class="panel-body">
+          <div class="row">
+            <label>
+              <span>Accent</span>
+              <select id="accent">
+                <option value="us">US</option>
+                <option value="">Any</option>
+                <option value="uk">UK</option>
+                <option value="aus">Australia</option>
+              </select>
+            </label>
+            <label>
+              <span>検索語</span>
+              <input id="queryInput" type="text" placeholder="keep me posted">
+            </label>
+          </div>
+          <div class="search-line">
+            <button class="btn primary" id="searchQuery" type="button">YouGlish検索</button>
+          </div>
+          <div class="status" id="youglishStatus"></div>
+          <div>
+            <div class="label-row">
+              <label style="display:block;">履歴</label>
+              <button class="btn ghost small" id="clearHistory" type="button">消去</button>
+            </div>
+            <div class="history-list" id="historyList"></div>
+          </div>
+        </div>
+        <div class="youglish-stage">
+          <div id="youglish-widget"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    const savedGeminiModel = localStorage.getItem("npf:geminiModel");
+    const migratedGeminiModel = savedGeminiModel === "gemini-3.5-flash" && !localStorage.getItem("npf:geminiModelMigrated")
+      ? "gemini-3.1-flash-lite"
+      : savedGeminiModel;
+    if (savedGeminiModel === "gemini-3.5-flash" && migratedGeminiModel !== savedGeminiModel) {
+      localStorage.setItem("npf:geminiModelMigrated", "1");
+      localStorage.setItem("npf:geminiModel", migratedGeminiModel);
+    }
+
+    const state = {
+      tone: "neutral",
+      options: [],
+      activeOption: -1,
+      activeQuery: "",
+      voiceRecognition: null,
+      voiceListening: false,
+      voiceBaseText: "",
+      voiceFinalText: "",
+      widget: null,
+      widgetReady: false,
+      history: JSON.parse(localStorage.getItem("npf:history") || "[]"),
+      geminiModel: migratedGeminiModel || "gemini-3.1-flash-lite",
+      geminiKey: localStorage.getItem("npf:geminiKey") || ""
+    };
+
+    const els = {
+      jpInput: $("#jpInput"),
+      voiceInput: $("#voiceInput"),
+      voiceStatus: $("#voiceStatus"),
+      scene: $("#scene"),
+      relationship: $("#relationship"),
+      contextInput: $("#contextInput"),
+      promptOutput: $("#promptOutput"),
+      aiResult: $("#aiResult"),
+      parseStatus: $("#parseStatus"),
+      optionList: $("#optionList"),
+      optionCount: $("#optionCount"),
+      manualEnglish: $("#manualEnglish"),
+      accent: $("#accent"),
+      queryInput: $("#queryInput"),
+      youglishStatus: $("#youglishStatus"),
+      resultBadge: $("#resultBadge"),
+      historyList: $("#historyList"),
+      toast: $("#toast"),
+      convertButton: $("#buildPrompt"),
+      geminiKey: $("#geminiKey"),
+      geminiModel: $("#geminiModel"),
+      autoFallbackGemini: $("#autoFallbackGemini"),
+      saveGeminiKey: $("#saveGeminiKey"),
+      geminiStatus: $("#geminiStatus")
+    };
+
+    els.geminiModel.value = state.geminiModel;
+    els.geminiKey.value = state.geminiKey;
+    els.saveGeminiKey.checked = Boolean(state.geminiKey);
+
+    function toast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => els.toast.classList.remove("show"), 2200);
+    }
+
+    function setVoiceStatus(message, kind = "") {
+      els.voiceStatus.textContent = message;
+      els.voiceStatus.className = kind ? `status ${kind}` : "status";
+    }
+
+    function getSpeechRecognition() {
+      return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    }
+
+    function joinVoiceText(base, spoken) {
+      const cleanBase = base.trim();
+      const cleanSpoken = spoken.trim();
+      if (!cleanBase) return cleanSpoken;
+      if (!cleanSpoken) return cleanBase;
+      return `${cleanBase}\n${cleanSpoken}`;
+    }
+
+    function stopVoiceInput() {
+      if (state.voiceRecognition) {
+        state.voiceListening = false;
+        try {
+          state.voiceRecognition.stop();
+        } catch (error) {
+          // The recognition object may already be stopped.
+        }
+      }
+      els.voiceInput.textContent = "音声入力";
+    }
+
+    function startVoiceInput() {
+      const Recognition = getSpeechRecognition();
+      if (!Recognition) {
+        setVoiceStatus("このブラウザは音声入力に未対応です。Windowsなら Win + H でも入力できます。", "bad");
+        return;
+      }
+
+      if (state.voiceListening) {
+        stopVoiceInput();
+        setVoiceStatus("停止しました", "ok");
+        updatePrompt();
+        return;
+      }
+
+      const recognition = new Recognition();
+      state.voiceRecognition = recognition;
+      state.voiceListening = true;
+      state.voiceBaseText = els.jpInput.value.trim();
+      state.voiceFinalText = "";
+
+      recognition.lang = "ja-JP";
+      recognition.interimResults = true;
+      recognition.continuous = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        els.voiceInput.textContent = "停止";
+        setVoiceStatus("聞き取り中...", "ok");
+      };
+
+      recognition.onresult = (event) => {
+        let interimText = "";
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const transcript = event.results[i][0].transcript.trim();
+          if (!transcript) continue;
+          if (event.results[i].isFinal) {
+            state.voiceFinalText = `${state.voiceFinalText}${transcript}`;
+          } else {
+            interimText = `${interimText}${transcript}`;
+          }
+        }
+        els.jpInput.value = joinVoiceText(state.voiceBaseText, `${state.voiceFinalText}${interimText}`);
+        updatePrompt();
+      };
+
+      recognition.onerror = (event) => {
+        const messages = {
+          "not-allowed": "マイク許可が必要です。",
+          "audio-capture": "マイクが見つかりません。",
+          "no-speech": "音声を拾えませんでした。",
+          network: "音声認識サービスに接続できませんでした。"
+        };
+        setVoiceStatus(messages[event.error] || `音声入力エラー: ${event.error}`, "bad");
+        state.voiceListening = false;
+        els.voiceInput.textContent = "音声入力";
+      };
+
+      recognition.onend = () => {
+        if (state.voiceListening) {
+          state.voiceListening = false;
+          els.voiceInput.textContent = "音声入力";
+          setVoiceStatus("停止しました", state.voiceFinalText ? "ok" : "");
+          updatePrompt();
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (error) {
+        state.voiceListening = false;
+        els.voiceInput.textContent = "音声入力";
+        setVoiceStatus("音声入力を開始できませんでした。", "bad");
+      }
+    }
+
+    function getFormData() {
+      return {
+        japanese: els.jpInput.value.trim(),
+        scene: els.scene.value,
+        relationship: els.relationship.value,
+        tone: state.tone,
+        context: els.contextInput.value.trim()
+      };
+    }
+
+    function sceneLabel(value) {
+      return {
+        work: "workplace",
+        daily: "everyday life"
+      }[value] || value;
+    }
+
+    function relationshipLabel(value) {
+      return {
+        stranger: "someone I do not know well",
+        boss: "manager",
+        friend: "friend"
+      }[value] || value;
+    }
+
+    function toneLabel(value) {
+      return {
+        neutral: "natural and neutral",
+        casual: "casual but not childish",
+        polite: "polite but not stiff"
+      }[value] || value;
+    }
+
+    function buildPromptText() {
+      const data = getFormData();
+      const japanese = data.japanese || "（ここに日本語フレーズ）";
+      const context = data.context || "No extra context.";
+      return `You are an American English usage coach. Convert the Japanese intent into natural American English, not a literal translation.
+
+Japanese intent:
+${japanese}
+
+Context:
+- Scene: ${sceneLabel(data.scene)}
+- Relationship: ${relationshipLabel(data.relationship)}
+- Tone: ${toneLabel(data.tone)}
+- Extra context: ${context}
+
+Return only valid JSON. Use this exact shape:
+{
+  "intent_ja": "short Japanese summary",
+  "best_option": {
+    "english": "the single best natural American English wording",
+    "tone": "neutral / casual / polite / business",
+    "literal_backtranslation_ja": "Japanese back-translation",
+    "why_native": "why this sounds natural in American English, in Japanese",
+    "youglish_search_units": [
+      {
+        "query": "a sentence-sized chunk to send directly to YouGlish",
+        "why_ja": "why this unit is useful"
+      }
+    ]
+  },
+  "avoid": [
+    {
+      "english": "unnatural or too-literal wording",
+      "reason_ja": "short reason"
+    }
+  ]
+}
+
+Rules:
+- Return exactly one best_option. Do not provide alternatives unless the Japanese intent is genuinely ambiguous.
+- Prefer what Americans actually say in this situation over literal translation.
+- The YouGlish search units are the most important part. Split the best English into sentence-sized or clause-sized chunks that can be clicked and searched directly.
+- Each YouGlish search unit should be an exact substring of best_option.english whenever possible, so the app can highlight it inside the sentence.
+- Do not use isolated single words. Do not include the whole long wording as a query when it is more than about 12-14 words.
+- If the best English has multiple ideas, split it like: "This is the name of the scan" and "This side is the front and this side is the back".
+- If a shorter phrase inside one sentence is the useful YouGlish search target, include that phrase exactly, such as "fits within those limits".
+- Include 1 to 5 search units, ordered from most useful to least useful.
+- Do not include explanations outside JSON.`;
+    }
+
+    function updatePrompt() {
+      els.promptOutput.textContent = buildPromptText();
+    }
+
+    function copyText(text, doneMessage) {
+      navigator.clipboard.writeText(text).then(
+        () => toast(doneMessage),
+        () => {
+          const area = document.createElement("textarea");
+          area.value = text;
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+          toast(doneMessage);
+        }
+      );
+    }
+
+    function extractJson(text) {
+      const raw = text.trim();
+      if (!raw) throw new Error("empty");
+      const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const candidate = fenced ? fenced[1].trim() : raw;
+      try {
+        return JSON.parse(candidate);
+      } catch (firstError) {
+        const start = candidate.indexOf("{");
+        const end = candidate.lastIndexOf("}");
+        if (start >= 0 && end > start) {
+          return JSON.parse(candidate.slice(start, end + 1));
+        }
+        throw firstError;
+      }
+    }
+
+    function trimPunctuation(text) {
+      return text
+        .replace(/[“”]/g, '"')
+        .replace(/[’]/g, "'")
+        .replace(/^[\s"']+|[\s"'.!?。！？、,;:]+$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isMostlyEnglish(text) {
+      const letters = (text.match(/[A-Za-z]/g) || []).length;
+      const jp = (text.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length;
+      return letters >= 3 && letters > jp;
+    }
+
+    function wordCount(text) {
+      return text.split(/\s+/).filter(Boolean).length;
+    }
+
+    function addSearchUnit(units, query, type, why) {
+      const clean = trimPunctuation(String(query || "").replace(/\s+/g, " "));
+      if (!clean || wordCount(clean) < 3) return;
+      const exists = units.some((item) => item.query.toLowerCase() === clean.toLowerCase());
+      if (!exists) units.push({ query: clean, type, why });
+    }
+
+    function splitLongUnit(unit) {
+      const words = unit.split(/\s+/).filter(Boolean);
+      if (words.length <= 14) return [unit];
+
+      const andParts = unit.split(/\s+(?:and|but|so)\s+/i).map(trimPunctuation).filter(Boolean);
+      if (andParts.length > 1 && andParts.every((part) => wordCount(part) >= 3)) {
+        return andParts;
+      }
+
+      return [words.slice(0, 14).join(" ")];
+    }
+
+    function generateQueries(english) {
+      const normalized = trimPunctuation(english)
+        .replace(/\([^)]*\)/g, "")
+        .replace(/\[[^\]]*\]/g, "")
+        .replace(/\s+/g, " ");
+      const prepared = normalized
+        .replace(/\s*[,;]\s+(?=(?:this|that|these|those|it|i|we|you|he|she|they|there|here)\b)/gi, " || ")
+        .replace(/\s*[.!?]\s+/g, " || ");
+      const rawUnits = prepared.split("||").map(trimPunctuation).filter(Boolean);
+      const units = [];
+
+      rawUnits.forEach((unit) => {
+        splitLongUnit(unit).forEach((part) => {
+          addSearchUnit(units, part, "sentence", "このままYouGlishへ入れる文・節単位");
+        });
+      });
+
+      if (!units.length) {
+        addSearchUnit(units, normalized, "sentence", "短い文としてそのまま検索");
+      }
+
+      return units.slice(0, 5);
+    }
+
+    function normalizeQueryArray(item, english) {
+      const source = Array.isArray(item.youglish_search_units)
+        ? item.youglish_search_units
+        : Array.isArray(item.search_units)
+          ? item.search_units
+          : Array.isArray(item.youglish_queries)
+            ? item.youglish_queries
+            : [];
+      const units = [];
+      source.forEach((q) => {
+        addSearchUnit(units, q.query || q, q.type || "sentence", q.why_ja || q.why || "AIが選んだYouGlish検索単位");
+      });
+      return units.length ? units.slice(0, 5) : generateQueries(english);
+    }
+
+    function normalizeOptions(payload) {
+      const avoid = Array.isArray(payload.avoid) ? payload.avoid : [];
+      const source = payload.best_option
+        ? [payload.best_option]
+        : Array.isArray(payload.natural_options)
+          ? payload.natural_options.slice(0, 1)
+          : Array.isArray(payload.options)
+            ? payload.options.slice(0, 1)
+            : [];
+
+      return source
+        .map((item) => {
+          const english = trimPunctuation(String(item.english || item.phrase || item.sentence || ""));
+          if (!english) return null;
+          return {
+            english,
+            tone: String(item.tone || "natural"),
+            back: String(item.literal_backtranslation_ja || item.backtranslation_ja || ""),
+            why: String(item.why_native || item.why || ""),
+            queries: normalizeQueryArray(item, english),
+            avoid
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 1);
+    }
+
+    function parsePlainEnglish(text) {
+      const quoted = Array.from(text.matchAll(/["“]([^"”]{4,140})["”]/g)).map((m) => m[1]);
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
+        .filter((line) => line.length >= 4 && line.length <= 160 && isMostlyEnglish(line));
+      const phrases = [...quoted, ...lines]
+        .map(trimPunctuation)
+        .filter((line, index, arr) => line && arr.indexOf(line) === index)
+        .slice(0, 1);
+      return phrases.map((english) => ({
+        english,
+        tone: "natural",
+        back: "",
+        why: "",
+        queries: generateQueries(english),
+        avoid: []
+      }));
+    }
+
+    function setOptions(options, statusMessage) {
+      state.options = options;
+      state.activeOption = options.length ? 0 : -1;
+      renderOptions();
+      els.parseStatus.textContent = statusMessage || "";
+      els.parseStatus.className = options.length ? "status ok" : "status bad";
+    }
+
+    function findQueryRanges(english, queries) {
+      const lower = english.toLowerCase();
+      const ranges = [];
+      const sorted = [...queries]
+        .filter((query) => query.query && query.query.length >= 3)
+        .sort((a, b) => b.query.length - a.query.length);
+
+      const rangeOverlaps = (start, end) => ranges.some((range) => start < range.end && end > range.start);
+      const addRange = (start, end, query) => {
+        if (start >= 0 && end > start && !rangeOverlaps(start, end)) {
+          ranges.push({ start, end, query });
+          return true;
+        }
+        return false;
+      };
+      const looseRegexFor = (text) => {
+        const words = text.trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return null;
+        const escaped = words.map((word, index) => {
+          const safe = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          return index === 0 && /^[a-z]+$/i.test(word) && !word.endsWith("s")
+            ? `${safe}s?`
+            : safe;
+        });
+        return new RegExp(escaped.join("\\s+"), "i");
+      };
+
+      sorted.forEach((query) => {
+        const needle = query.query.toLowerCase();
+        let fromIndex = 0;
+        let found = false;
+        while (fromIndex < lower.length) {
+          const start = lower.indexOf(needle, fromIndex);
+          if (start === -1) break;
+          const end = start + needle.length;
+          if (addRange(start, end, query)) {
+            found = true;
+            break;
+          }
+          fromIndex = start + 1;
+        }
+        if (!found) {
+          const loose = looseRegexFor(query.query);
+          const match = loose ? english.match(loose) : null;
+          if (match && match.index != null) {
+            addRange(match.index, match.index + match[0].length, query);
+          }
+        }
+      });
+
+      return ranges.sort((a, b) => a.start - b.start);
+    }
+
+    function renderHighlightedEnglish(item) {
+      const english = item.english;
+      const ranges = findQueryRanges(english, item.queries);
+      if (!ranges.length) return escapeHtml(english);
+
+      let html = "";
+      let cursor = 0;
+      ranges.forEach((range) => {
+        html += escapeHtml(english.slice(cursor, range.start));
+        const text = english.slice(range.start, range.end);
+        html += `<button class="inline-query ${state.activeQuery === range.query.query ? "active" : ""}" type="button" data-query="${escapeAttr(range.query.query)}" title="${escapeAttr(range.query.why || "YouGlishで検索")}">${escapeHtml(text)}</button>`;
+        cursor = range.end;
+      });
+      html += escapeHtml(english.slice(cursor));
+      return html;
+    }
+
+    function renderOptions() {
+      els.optionCount.textContent = state.options.length ? "1" : "best";
+      if (!state.options.length) {
+        els.optionList.innerHTML = '<div class="empty">候補はまだありません</div>';
+        return;
+      }
+
+      els.optionList.innerHTML = state.options.map((item, index) => `
+        <article class="phrase-card ${index === state.activeOption ? "active" : ""}" data-index="${index}">
+          <div class="phrase-main">
+            <p class="english">${renderHighlightedEnglish(item)}</p>
+          </div>
+          <div class="meta-line">
+            <span class="badge">${escapeHtml(item.tone)}</span>
+            ${item.back ? `<span>${escapeHtml(item.back)}</span>` : ""}
+          </div>
+          ${item.why ? `<p class="micro">${escapeHtml(item.why)}</p>` : ""}
+          <p class="hint">英文中のハイライト、または下の候補をクリックするとYouGlish検索欄に入ります。</p>
+          <div class="query-grid">
+            ${item.queries.map((query, qIndex) => `
+              <button class="chip ${state.activeQuery === query.query ? "active" : ""}" type="button" data-query="${escapeAttr(query.query)}" title="${escapeAttr(query.why || query.type)}">
+                ${escapeHtml(query.query)}
+              </button>
+            `).join("")}
+          </div>
+          ${item.avoid && item.avoid.length ? `
+            <ul class="avoid-list">
+              ${item.avoid.slice(0, 3).map((avoid) => `
+                <li><strong>${escapeHtml(avoid.english || "")}</strong>${avoid.reason_ja ? `: ${escapeHtml(avoid.reason_ja)}` : ""}</li>
+              `).join("")}
+            </ul>
+          ` : ""}
+        </article>
+      `).join("");
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, "&#096;");
+    }
+
+    function parseAiText(text) {
+      try {
+        const payload = extractJson(text);
+        const options = normalizeOptions(payload);
+        if (!options.length) throw new Error("JSONに best_option が見つかりません");
+        setOptions(options, "最適候補を読み込みました");
+      } catch (error) {
+        const options = parsePlainEnglish(text);
+        if (options.length) {
+          setOptions(options, "英語本文から1件の候補を拾いました");
+        } else {
+          setOptions([], "候補を読み取れませんでした");
+        }
+      }
+    }
+
+    function setActiveCardByQuery(query) {
+      const optionIndex = state.options.findIndex((item) => item.queries.some((q) => q.query === query));
+      if (optionIndex >= 0) state.activeOption = optionIndex;
+      state.activeQuery = query;
+      renderOptions();
+    }
+
+    function updateYouglishLink(query) {
+      return query;
+    }
+
+    function saveHistory(query) {
+      const clean = trimPunctuation(query);
+      if (!clean) return;
+      state.history = [clean, ...state.history.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 18);
+      localStorage.setItem("npf:history", JSON.stringify(state.history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      els.historyList.innerHTML = state.history.length
+        ? state.history.map((item) => `<button class="chip" type="button" data-history="${escapeAttr(item)}">${escapeHtml(item)}</button>`).join("")
+        : '<span class="hint">なし</span>';
+    }
+
+    function searchYouglish(query) {
+      const clean = trimPunctuation(query || els.queryInput.value);
+      if (!clean) {
+        toast("検索語を入れてください");
+        return;
+      }
+      els.queryInput.value = clean;
+      updateYouglishLink(clean);
+      setActiveCardByQuery(clean);
+      saveHistory(clean);
+      els.youglishStatus.textContent = `Searching: ${clean}`;
+      els.youglishStatus.className = "status";
+      els.resultBadge.textContent = "searching";
+
+      if (state.widgetReady && state.widget && typeof state.widget.fetch === "function") {
+        const accent = els.accent.value;
+        try {
+          if (accent) state.widget.fetch(clean, "english", accent);
+          else state.widget.fetch(clean, "english");
+          clearTimeout(searchYouglish.timer);
+          searchYouglish.timer = setTimeout(() => {
+            if (state.activeQuery === clean && els.resultBadge.textContent === "searching") {
+              els.youglishStatus.textContent = "YouGlish widget is still loading.";
+              els.youglishStatus.className = "status";
+            }
+          }, 8000);
+        } catch (error) {
+          els.youglishStatus.textContent = "YouGlish widget error.";
+          els.youglishStatus.className = "status bad";
+        }
+      } else {
+        els.youglishStatus.textContent = "YouGlish widget loading.";
+      }
+    }
+
+    window.onYouglishAPIReady = function onYouglishAPIReady() {
+      try {
+        state.widget = new YG.Widget("youglish-widget", {
+          components: 1 + 4 + 8 + 16 + 64,
+          autoStart: 0,
+          backgroundColor: "#ffffff",
+          linkColor: "#0f766e",
+          titleColor: "#1e2723",
+          captionColor: "#2563eb",
+          markerColor: "#fde68a",
+          queryColor: "#b45309",
+          events: {
+            onFetchDone(event) {
+              const count = Number(event.totalResult || 0);
+              els.resultBadge.textContent = count ? `${count} hits` : "0 hits";
+              els.youglishStatus.textContent = count
+                ? `${event.query}: ${count}件`
+                : `${event.query}: 見つかりませんでした`;
+              els.youglishStatus.className = count ? "status ok" : "status bad";
+            },
+            onVideoChange(event) {
+              if (event && event.trackNumber != null) {
+                els.resultBadge.textContent = `#${event.trackNumber}`;
+              }
+            }
+          }
+        });
+        state.widgetReady = true;
+        els.resultBadge.textContent = "ready";
+        if (els.queryInput.value.trim()) searchYouglish(els.queryInput.value);
+      } catch (error) {
+        els.resultBadge.textContent = "widget off";
+        els.youglishStatus.textContent = "YouGlish widgetを読み込めませんでした";
+        els.youglishStatus.className = "status bad";
+      }
+    };
+
+    function extractGeminiResponseText(payload) {
+      if (typeof payload.output_text === "string") return payload.output_text;
+      if (typeof payload.outputText === "string") return payload.outputText;
+      if (typeof payload.text === "string") return payload.text;
+      if (Array.isArray(payload.candidates)) {
+        const candidateText = payload.candidates
+          .flatMap((candidate) => candidate.content?.parts || [])
+          .map((part) => part.text || "")
+          .join("");
+        if (candidateText.trim()) return candidateText;
+      }
+      const textBlocks = [];
+      const visit = (value) => {
+        if (!value || textBlocks.length > 12) return;
+        if (typeof value === "object") {
+          if (typeof value.text === "string") textBlocks.push(value.text);
+          Object.values(value).forEach(visit);
+        }
+      };
+      visit(payload);
+      return textBlocks.join("").trim();
+    }
+
+    function uniqueModels(models) {
+      const seen = new Set();
+      return models
+        .map((model) => model.trim())
+        .filter(Boolean)
+        .filter((model) => {
+          const key = model.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+    }
+
+    function shouldTryNextGeminiModel(error) {
+      const message = String(error.message || "").toLowerCase();
+      return error.retryable ||
+        message.includes("high demand") ||
+        message.includes("try again later") ||
+        message.includes("temporarily") ||
+        message.includes("overloaded") ||
+        message.includes("resource_exhausted") ||
+        message.includes("429") ||
+        message.includes("503");
+    }
+
+    async function callGeminiModel(apiKey, model, prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text: "Return only valid JSON. Convert Japanese intent into natural American English and sentence-sized YouGlish search units."
+              }
+            ]
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: prompt }]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.25,
+            responseMimeType: "application/json"
+          }
+        })
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = payload.error?.message || payload.message || `${response.status} ${response.statusText}`;
+        const error = new Error(message);
+        error.status = response.status;
+        error.retryable = [429, 500, 502, 503, 504].includes(response.status);
+        throw error;
+      }
+
+      const content = extractGeminiResponseText(payload);
+      if (!content) throw new Error("空の応答でした");
+      return content;
+    }
+
+    async function runGemini() {
+      const apiKey = els.geminiKey.value.trim();
+      if (!apiKey) {
+        els.geminiStatus.textContent = "Gemini API keyを入れてください";
+        els.geminiStatus.className = "status bad";
+        const settings = els.geminiKey.closest("details");
+        if (settings) settings.open = true;
+        els.geminiKey.focus();
+        return;
+      }
+      const data = getFormData();
+      if (!data.japanese) {
+        els.geminiStatus.textContent = "日本語を入れてください";
+        els.geminiStatus.className = "status bad";
+        return;
+      }
+
+      const model = els.geminiModel.value.trim() || "gemini-3.1-flash-lite";
+      localStorage.setItem("npf:geminiModel", model);
+      if (els.saveGeminiKey.checked) {
+        localStorage.setItem("npf:geminiKey", apiKey);
+      } else {
+        localStorage.removeItem("npf:geminiKey");
+      }
+      const fallbackModels = els.autoFallbackGemini.checked
+        ? uniqueModels([model, "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"])
+        : [model];
+      els.geminiStatus.textContent = `Geminiへ送信中... (${fallbackModels[0]})`;
+      els.geminiStatus.className = "status";
+
+      const prompt = buildPromptText();
+      let lastError = null;
+      const originalButtonText = els.convertButton.textContent;
+      els.convertButton.disabled = true;
+      els.convertButton.textContent = "変換中...";
+      try {
+        let content = "";
+        let usedModel = "";
+        for (let i = 0; i < fallbackModels.length; i += 1) {
+          const currentModel = fallbackModels[i];
+          els.geminiStatus.textContent = `Geminiへ送信中... (${currentModel})`;
+          try {
+            content = await callGeminiModel(apiKey, currentModel, prompt);
+            usedModel = currentModel;
+            break;
+          } catch (error) {
+            lastError = error;
+            if (!els.autoFallbackGemini.checked || i === fallbackModels.length - 1 || !shouldTryNextGeminiModel(error)) {
+              throw error;
+            }
+            els.geminiStatus.textContent = `${currentModel} が混雑中。軽量モデルへ切替中...`;
+          }
+        }
+        els.aiResult.value = content;
+        parseAiText(content);
+        els.geminiModel.value = usedModel;
+        localStorage.setItem("npf:geminiModel", usedModel);
+        els.geminiStatus.textContent = `最適候補を読み込みました (${usedModel})`;
+        els.geminiStatus.className = "status ok";
+        if (state.options.length) {
+          els.optionList.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (error) {
+        els.geminiStatus.textContent = `Gemini API失敗: ${(lastError || error).message}`;
+        els.geminiStatus.className = "status bad";
+      } finally {
+        els.convertButton.disabled = false;
+        els.convertButton.textContent = originalButtonText;
+      }
+    }
+
+    $("#buildPrompt").addEventListener("click", () => {
+      updatePrompt();
+      runGemini();
+    });
+
+    $("#copyPrompt").addEventListener("click", () => {
+      updatePrompt();
+      copyText(els.promptOutput.textContent, "プロンプトをコピーしました");
+    });
+
+    $("#voiceInput").addEventListener("click", startVoiceInput);
+
+    $("#parseResult").addEventListener("click", () => parseAiText(els.aiResult.value));
+
+    $("#addEnglish").addEventListener("click", () => {
+      const english = trimPunctuation(els.manualEnglish.value);
+      if (!english) {
+        toast("英語を入れてください");
+        return;
+      }
+      state.options = [
+        { english, tone: "manual", back: "", why: "", queries: generateQueries(english), avoid: [] }
+      ];
+      state.activeOption = 0;
+      els.manualEnglish.value = "";
+      renderOptions();
+      toast("追加しました");
+    });
+
+    $("#searchQuery").addEventListener("click", () => searchYouglish(els.queryInput.value));
+
+    els.queryInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") searchYouglish(els.queryInput.value);
+    });
+
+    els.accent.addEventListener("change", () => {
+      if (els.queryInput.value.trim()) updateYouglishLink(els.queryInput.value.trim());
+    });
+
+    els.optionList.addEventListener("click", (event) => {
+      const queryButton = event.target.closest("[data-query]");
+      if (queryButton) {
+        searchYouglish(queryButton.dataset.query);
+        return;
+      }
+      const card = event.target.closest("[data-index]");
+      if (card) {
+        state.activeOption = Number(card.dataset.index);
+        renderOptions();
+      }
+    });
+
+    els.historyList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-history]");
+      if (button) searchYouglish(button.dataset.history);
+    });
+
+    $("#clearHistory").addEventListener("click", () => {
+      state.history = [];
+      localStorage.removeItem("npf:history");
+      renderHistory();
+    });
+
+    $("#clearAll").addEventListener("click", () => {
+      stopVoiceInput();
+      els.jpInput.value = "";
+      els.contextInput.value = "";
+      els.aiResult.value = "";
+      els.manualEnglish.value = "";
+      els.queryInput.value = "";
+      state.options = [];
+      state.activeOption = -1;
+      state.activeQuery = "";
+      updatePrompt();
+      renderOptions();
+      els.parseStatus.textContent = "";
+      els.youglishStatus.textContent = "";
+      setVoiceStatus("");
+      toast("クリアしました");
+    });
+
+    $("#loadSample").addEventListener("click", () => {
+      els.jpInput.value = "先方に進捗があったら教えてくださいって、自然に言いたい";
+      els.scene.value = "work";
+      els.relationship.value = "stranger";
+      els.contextInput.value = "Slackで短め。急かしている感じは避けたい。";
+      state.tone = "polite";
+      $$("#toneGroup button").forEach((button) => button.classList.toggle("active", button.dataset.tone === state.tone));
+      updatePrompt();
+      const sample = {
+        intent_ja: "進捗があれば知らせてほしい",
+        best_option: {
+          english: "Could you let me know if there are any updates?",
+          tone: "polite",
+          literal_backtranslation_ja: "何か進展があれば教えてもらえますか",
+          why_native: "依頼として柔らかく、メールやチャットで使いやすい。急かす感じも弱い。",
+          youglish_search_units: [
+            { query: "Could you let me know", type: "sentence", why_ja: "丁寧に教えてほしい時の自然な入り" },
+            { query: "If there are any updates", type: "sentence", why_ja: "進捗がある場合という条件の自然な言い方" }
+          ]
+        },
+        avoid: [
+          { english: "Please teach me the progress.", reason_ja: "teach は知識や技能を教える意味で不自然。" }
+        ]
+      };
+      els.aiResult.value = JSON.stringify(sample, null, 2);
+      parseAiText(els.aiResult.value);
+      toast("サンプルを入れました");
+    });
+
+    $("#toneGroup").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-tone]");
+      if (!button) return;
+      state.tone = button.dataset.tone;
+      $$("#toneGroup button").forEach((item) => item.classList.toggle("active", item === button));
+      updatePrompt();
+    });
+
+    $("#forgetGemini").addEventListener("click", () => {
+      els.geminiKey.value = "";
+      els.saveGeminiKey.checked = false;
+      localStorage.removeItem("npf:geminiKey");
+      els.geminiStatus.textContent = "APIキーを消しました";
+      els.geminiStatus.className = "status ok";
+    });
+
+    ["input", "change"].forEach((eventName) => {
+      [els.jpInput, els.scene, els.relationship, els.contextInput].forEach((el) => {
+        el.addEventListener(eventName, updatePrompt);
+      });
+    });
+
+    updatePrompt();
+    renderHistory();
+    updateYouglishLink("");
+    if (!getSpeechRecognition()) {
+      els.voiceInput.disabled = true;
+      setVoiceStatus("このブラウザは音声入力に未対応です。");
+    }
+  </script>
+  <script async src="https://youglish.com/public/emb/widget.js" charset="utf-8"></script>
+</body>
+</html>
